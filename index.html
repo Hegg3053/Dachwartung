@@ -271,7 +271,7 @@ function touch(r){r.updated=Date.now();dirty.add(r.id);clearTimeout(timers[r.id]
 async function flush(id){
   if(mode==='local'){if(saveLocal())sync('Auf diesem Gerät gespeichert');dirty.delete(id);return}
   if(busy[id]){again[id]=1;return}busy[id]=1;
-  let ok=true;try{const r=reports[id];if(r)await db.doc('reports/'+id).set(JSON.parse(JSON.stringify(r)));sync('Gespeichert')}catch(e){ok=false;err(e)}
+  let ok=true;try{const r=reports[id];if(r){const q=await db.doc('reports/'+id).set(JSON.parse(JSON.stringify(r)));sync(q==='queued'?pendMsg():'Gespeichert')}}catch(e){ok=false;err(e)}
   busy[id]=0;if(again[id]){again[id]=0;flush(id)}else if(ok||!sb)dirty.delete(id);else{sync('Nicht gespeichert – wird automatisch nachgeholt');clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),15000)}}
 addEventListener('online',()=>{for(const id of dirty)flush(id)});
 function err(e){const c=e&&e.code;if(sb){if(!navigator.onLine||/fetch|network|load failed/i.test(e?.message||''))toast('Keine Verbindung – Änderungen werden nachgeholt');else if(c==='42501'||c==='PGRST301'||e?.status===401||e?.status===403)toast('Keine Berechtigung – bitte neu anmelden');else toast('Speichern fehlgeschlagen: '+(e?.message||''));return}if(c==='invalid_argument'){ro=true;document.body.classList.add('ro');sync('Nur Lesezugriff');toast('Keine Schreibrechte oder Protokoll zu gross (Unterschriften/Fotos)')}else if(c==='quota_exceeded')toast('Speicherplatz der Ablage ist voll');else toast('Speichern fehlgeschlagen, bitte erneut versuchen')}
@@ -283,15 +283,15 @@ function renderArch(q){const arr=Object.entries(archiv).map(([id,a])=>({...a,id}
   $('#rl').innerHTML=arr.length?`<p class="muted" style="margin:0 0 4px">Alle erstellten PDFs. Antippen zum Öffnen, Teilen oder Speichern.</p>`+arr.map(a=>`<div class="ri ar"><button class="arb" data-arch="${esc(a.id)}"><b>${a.nr?`(${esc(a.nr)}) `:''}${esc(a.objekt||'Ohne Objekt')}</b><small>Kontrolle ${fd(a.datum)||'–'} · PDF vom ${a.t?dt(a.t):'–'}${a.by?' · '+esc(a.by):''}</small></button><button class="btn ghost ardel" data-ardel="${esc(a.id)}" aria-label="Aus dem Archiv löschen" title="Aus dem Archiv löschen">✕</button></div>`).join(''):`<div class="empty">Noch keine PDFs im Archiv. Jedes erstellte PDF wird hier automatisch abgelegt.</div>`}
 const asc=x=>x.replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').normalize('NFD').replace(/[^\w.-]+/g,'_');
 async function archPut(r,name,blob){if(!sb||!db)return;try{const id=asc(r.id+'_'+name),path='pdf/'+id;
-  const{error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'application/pdf',upsert:true});if(error)throw error;
+  await fileUp(path,blob);
   await db.doc('archiv/'+id).set({rid:r.id,nr:r.nr||'',objekt:r.objekt||'',eig:r.eigentuemer||'',datum:r.datum||'',name,path,t:Date.now(),by:me})}
   catch(x){toast('PDF konnte nicht im Archiv abgelegt werden')}}
 async function archGet(id){const a=archiv[id];if(!a)return;toast('PDF wird geladen…');
-  try{const{data,error}=await sb.storage.from('fotos').download(a.path);if(error)throw error;
+  try{const data=await fileGet(a.path);
     if(!await ask(`«${a.name}» ist bereit.`,'Öffnen / Teilen'))return;await saveBlob(new Blob([data],{type:'application/pdf'}),a.name)}
   catch(x){toast('PDF konnte nicht geladen werden. Internetverbindung prüfen.')}}
 async function archDel(id){const a=archiv[id];if(!a)return;if(!await ask(`PDF «${a.name}» aus dem Archiv löschen? Das Protokoll selbst bleibt erhalten.`,'Löschen'))return;
-  try{await sb.storage.from('fotos').remove([a.path]);await db.doc('archiv/'+id).delete();toast('PDF aus dem Archiv gelöscht')}catch(x){toast('Löschen nicht möglich. Internetverbindung prüfen.')}}
+  try{await fileRm(a.path);await db.doc('archiv/'+id).delete();toast('PDF aus dem Archiv gelöscht')}catch(x){toast('Löschen nicht möglich. Internetverbindung prüfen.')}}
 function renderPlan(q){const by={};for(const r of Object.values(reports)){const k=(r.objekt||'').trim().toLowerCase();if(!k)continue;if(!by[k]||(r.datum||'')>(by[k].datum||''))by[k]=r}
   const t0=new Date();t0.setHours(0,0,0,0);
   const arr=Object.values(by).map(r=>({r,d:nextDate(r)})).filter(x=>x.d&&(!q||[x.r.objekt,x.r.eigentuemer].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.d-b.d);
@@ -607,7 +607,7 @@ ed.addEventListener('click',async e=>{const t=e.target,a=t.closest('[data-act]')
   if(a==='firma'){cur=null;view='firma';return render()}
   if(a==='rmvorl'){const id=t.closest('[data-id]').dataset.id;if(!await ask(`«${vName(vorl[id]||{})}» aus den eingelesenen Objekten entfernen? Bestehende Protokolle bleiben erhalten.`,'Entfernen'))return;await delVorl(id);renderFirma();return}
   if(a==='export'){exportAll();return}
-  if(a==='logout'){if(!await ask('Auf diesem Gerät abmelden?','Abmelden'))return;try{await sb.auth.signOut()}catch(x){}location.reload();return}
+  if(a==='logout'){await countPend();if(!await ask(pend?`Achtung: ${pend} Änderung${pend>1?'en sind':' ist'} noch nicht hochgeladen und gehen beim Abmelden verloren. Trotzdem abmelden?`:'Auf diesem Gerät abmelden? Die gespeicherten Daten werden von diesem Gerät entfernt.','Abmelden'))return;try{await sb.auth.signOut()}catch(x){}for(const n of['docs','out','files','fout'])await idb.clear(n).catch(()=>{});location.reload();return}
   if(a==='rmlogo'){const id=t.closest('[data-id]').dataset.id;if(!await ask('Dieses Logo entfernen? Berichte, die es verwenden, zeigen danach das Hegg-Logo.','Entfernen'))return;await delLogo(id);if(firma.defLogo===id){firma.defLogo='std';saveFirma()}renderFirma();return}
   if(view==='new'){const add=t.closest('[data-add]');if(add){const ty=typ(add.dataset.add),i=wiz.areas.length;wiz.areas.push({typ:ty.k,name:defName(i,ty),details:''});renderNew();return}
     const rm=t.closest('[data-wrm]');if(rm){wiz.areas.splice(+rm.dataset.wrm,1);renderNew();return}
@@ -647,31 +647,78 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contai
 const SUPA_URL="https://rqdmcusevckjzblelerp.supabase.co",SUPA_KEY="sb_publishable_3i1SoWd5--yMPlPY-6vvcg_V8oMaK40";
 let sb=null,me='';
 const PIX='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',bcache={},bload={};
-function blobUrl(id){if(bcache[id])return Promise.resolve(bcache[id]);return bload[id]||=(async()=>{const{data,error}=await sb.storage.from('fotos').download(id);if(error)throw error;const u=URL.createObjectURL(data);bcache[id]=u;
+/* Offline: Daten, Fotos und Warteschlange im Gerätespeicher (IndexedDB) */
+const idb=(()=>{let P=null;const open=()=>P||=new Promise((res,rej)=>{const q=indexedDB.open('dachwartung',1);
+    q.onupgradeneeded=()=>{const d=q.result;for(const n of['docs','out','files','fout'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};
+    q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  const run=(st,m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,m),r=f(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{get:(st,k)=>run(st,'readonly',s=>s.get(k)),put:(st,k,v)=>run(st,'readwrite',s=>s.put(v,k)),del:(st,k)=>run(st,'readwrite',s=>s.delete(k)),clear:st=>run(st,'readwrite',s=>s.clear()),
+    all:st=>open().then(d=>new Promise((res,rej)=>{const o=[],t=d.transaction(st),c=t.objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){o.push([x.key,x.value]);x.continue()}};t.oncomplete=()=>res(o);t.onerror=()=>rej(t.error)})),
+    many:(st,list)=>run(st,'readwrite',s=>{s.clear();for(const[k,v]of list)s.put(v,k)})}})();
+const netErr=e=>!navigator.onLine||e?.status===0||/fetch|network|load failed|timed? ?out|abort/i.test((e?.message||'')+' '+(e?.name||''));
+let pend=0,outBusy=false,outT=null;
+async function countPend(){try{pend=(await idb.all('out')).length+(await idb.all('fout')).length}catch(e){}return pend}
+function pendMsg(){return pend?`Offline gespeichert – ${pend} Änderung${pend>1?'en warten':' wartet'} auf Internet`:''}
+async function fileUp(path,blob){bcache[path]||=URL.createObjectURL(blob);await idb.put('files',path,blob);await idb.put('fout',path,{op:'up',ct:blob.type||'application/octet-stream'});
+  await countPend();pushOut();return path}
+async function fileRm(path){if(bcache[path]){URL.revokeObjectURL(bcache[path]);delete bcache[path]}await idb.del('files',path).catch(()=>{});
+  const q=await idb.get('fout',path);if(q&&q.op==='up'){await idb.del('fout',path);await countPend();return}
+  await idb.put('fout',path,{op:'rm'});await countPend();pushOut()}
+async function fileGet(path){const b=await idb.get('files',path).catch(()=>null);if(b)return b;
+  const{data,error}=await sb.storage.from('fotos').download(path);if(error)throw error;idb.put('files',path,data).catch(()=>{});return data}
+function blobUrl(id){if(bcache[id])return Promise.resolve(bcache[id]);return bload[id]||=(async()=>{const u=URL.createObjectURL(await fileGet(id));bcache[id]=u;
   document.querySelectorAll('img[data-pid]').forEach(i=>{if(i.dataset.pid===id)i.src=u});return u})().catch(e=>{delete bload[id];throw e})}
-function supaAssets(){return{async upload(blob){const id='f'+nid()+'.jpg';const{error}=await sb.storage.from('fotos').upload(id,blob,{contentType:blob.type||'image/jpeg'});if(error)throw error;bcache[id]=URL.createObjectURL(blob);return{id}},
-  async delete(id){const{error}=await sb.storage.from('fotos').remove([id]);if(error)throw error}}}
+function supaAssets(){return{async upload(blob){const id='f'+nid()+'.jpg';await fileUp(id,blob);return{id}},async delete(id){await fileRm(id)}}}
+/* Warteschlange hochladen: zuerst Fotos und PDFs, dann Protokolle */
+async function pushOut(){if(outBusy||!sb)return;outBusy=true;clearTimeout(outT);let fail=false;
+  try{if(!navigator.onLine)throw{message:'offline'};
+    const s=(await sb.auth.getSession()).data.session;if(!s)throw{message:'offline'};
+    for(const[path,q]of await idb.all('fout')){
+      if(q.op==='up'){const b=await idb.get('files',path);if(b){const{error}=await sb.storage.from('fotos').upload(path,b,{contentType:q.ct,upsert:true});if(error)throw error}}
+      else{const{error}=await sb.storage.from('fotos').remove([path]);if(error)throw error}
+      await idb.del('fout',path)}
+    for(const[path,q]of await idb.all('out')){const[c]=[path.slice(0,path.indexOf('/'))];
+      const{error}=q.d==null?await sb.from('docs').delete().eq('path',path):await sb.from('docs').upsert({path,col:c,data:q.d,updated_at:new Date(q.t||Date.now()).toISOString()});
+      if(error)throw error;const now=await idb.get('out',path);if(now&&now.n===q.n){await idb.del('out',path);outPaths.delete(path)}}}
+  catch(e){fail=true;if(!netErr(e)&&e?.message!=='offline')console.warn('Hochladen',e)}
+  const was=pend;await countPend();outBusy=false;
+  if(pend){sync(pendMsg());outT=setTimeout(pushOut,fail?30000:500)}else if(was)sync('Alles hochgeladen')}
+const outPaths=new Set();let outN=Date.now();
+addEventListener('online',()=>pushOut());
 function supaDb(){const cols={},cs={},ds={};let loaded=false;
   const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
-  const emitC=c=>{if(!loaded)return;const m=cols[c]||new Map(),snap={metadata:{fromCache:false},docs:[...m].map(([id,d])=>({id,data:()=>d}))};(cs[c]||[]).forEach(f=>f(snap))};
+  let fromCache=true;
+  const emitC=c=>{if(!loaded)return;const m=cols[c]||new Map(),snap={metadata:{fromCache},docs:[...m].map(([id,d])=>({id,data:()=>d}))};(cs[c]||[]).forEach(f=>f(snap))};
   const emitD=p=>{if(!loaded)return;const[c,id]=split(p),d=cols[c]?.get(id);(ds[p]||[]).forEach(f=>f({exists:d!=null,data:()=>d}))};
-  const apply=(p,d)=>{const[c,id]=split(p);(cols[c]||=new Map());if(d==null)cols[c].delete(id);else cols[c].set(id,d);emitC(c);emitD(p)};
+  const put=(p,d)=>{const[c,id]=split(p);(cols[c]||=new Map());if(d==null)cols[c].delete(id);else cols[c].set(id,d)};
+  const apply=(p,d,keep)=>{put(p,d);if(!keep)(d==null?idb.del('docs',p):idb.put('docs',p,d)).catch(()=>{});const[c]=split(p);emitC(c);emitD(p)};
+  const emitAll=()=>{for(const c of new Set([...Object.keys(cols),...Object.keys(cs)]))emitC(c);for(const p in ds)emitD(p)};
+  async function overlay(){for(const[p,q]of await idb.all('out')){outPaths.add(p);put(p,q.d)}}
+  async function loadCache(){try{for(const[p,d]of await idb.all('docs'))put(p,d);await overlay()}catch(e){}loaded=true;fromCache=true;emitAll()}
   async function loadAll(){const rows=[];for(let o=0;;o+=1000){const{data,error}=await sb.from('docs').select('path,data').range(o,o+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
-    for(const k in cols)cols[k]=new Map();loaded=false;for(const r of rows){const[c,id]=split(r.path);(cols[c]||=new Map()).set(id,r.data)}loaded=true;for(const c of new Set([...Object.keys(cols),...Object.keys(cs)]))emitC(c);for(const p in ds)emitD(p)}
-  let ready=loadAll();
-  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},e=>{if(e.eventType==='DELETE'){if(e.old&&e.old.path)apply(e.old.path,null)}else if(e.new&&e.new.path)apply(e.new.path,e.new.data)}).subscribe();
-  const again=()=>{ready=loadAll().then(()=>sync('Ablage aktuell')).catch(()=>sync('Keine Verbindung zur Ablage'))};
-  addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')again()});
-  return{doc:p=>({async set(d){const[c]=split(p);const{error}=await sb.from('docs').upsert({path:p,col:c,data:d,updated_at:new Date().toISOString()});if(error)throw error;apply(p,d)},
-      async delete(){const{error}=await sb.from('docs').delete().eq('path',p);if(error)throw error;apply(p,null)},
+    for(const k in cols)cols[k]=new Map();for(const r of rows)put(r.path,r.data);
+    idb.many('docs',rows.map(r=>[r.path,r.data])).catch(()=>{});await overlay();loaded=true;fromCache=false;emitAll();fromCache=true}
+  const net=()=>loadAll().then(async()=>{await countPend();sync(pend?pendMsg():'Ablage aktuell');pushOut()}).catch(async e=>{await countPend();sync(netErr(e)?(pend?pendMsg():'Offline – Daten von diesem Gerät'):'Keine Verbindung zur Ablage');if(!netErr(e))console.warn(e)});
+  let ready=loadCache();ready.then(net);
+  sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},e=>{const p=e.eventType==='DELETE'?e.old&&e.old.path:e.new&&e.new.path;if(!p||outPaths.has(p))return;apply(p,e.eventType==='DELETE'?null:e.new.data)}).subscribe();
+  addEventListener('online',net);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')net()});
+  async function write(p,d){apply(p,d);const q={d,n:++outN,t:Date.now()};outPaths.add(p);await idb.put('out',p,q);
+    try{if(!navigator.onLine)throw{message:'offline'};const[c]=split(p);
+      const{error}=d==null?await sb.from('docs').delete().eq('path',p):await sb.from('docs').upsert({path:p,col:c,data:d,updated_at:new Date(q.t).toISOString()});if(error)throw error;
+      const now=await idb.get('out',p);if(now&&now.n===q.n){await idb.del('out',p);outPaths.delete(p)}await countPend();if(pend)pushOut();return 'ok'}
+    catch(e){await countPend();if(netErr(e)||e?.message==='offline'){clearTimeout(outT);outT=setTimeout(pushOut,30000);return 'queued'}throw e}}
+  return{doc:p=>({set:d=>write(p,d),delete:()=>write(p,null),
       onSnapshot(cb,ecb){(ds[p]||=[]).push(cb);ready.then(()=>emitD(p),e=>ecb&&ecb(e));return()=>{}}}),
     collection:c=>({onSnapshot(cb,ecb){(cs[c]||=[]).push(cb);ready.then(()=>emitC(c),e=>ecb&&ecb(e));return()=>{}}})}}
 function loadSupaJs(){const s=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
   return s('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js').catch(()=>s('https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js'))}
 async function startSupa(){const L=$('#login');L.hidden=false;const lg=document.querySelector('header .logo,#brand');$('#lgLogo').innerHTML=lg?lg.outerHTML.replace(/ id="brand"/,''):'';sync('Verbinde…');$('#lgB').disabled=true;
-  try{await loadSupaJs()}catch(e){$('#lgE').textContent='Keine Internetverbindung. Bitte die Seite später neu laden.';return}
-  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dachwartung.auth'}});
-  let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}$('#lgB').disabled=false;if(sess)return goSupa(sess);$('#lgM').focus()}
+  try{await loadSupaJs()}catch(e){$('#lgE').textContent='Keine Internetverbindung. Bitte die Seite mit Internet einmal öffnen, danach geht sie auch offline.';return}
+  const tf=(u,o={})=>{if(o.signal||typeof AbortController==='undefined')return fetch(u,o);const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))};
+  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dachwartung.auth'},global:{fetch:tf}});
+  let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}$('#lgB').disabled=false;if(sess)return goSupa(sess);
+  try{const st=JSON.parse(localStorage.getItem('dachwartung.auth')||'null');if(st&&st.user)return goSupa({user:st.user})}catch(e){}
+  if(!navigator.onLine)$('#lgE').textContent='Keine Internetverbindung. Für die erste Anmeldung braucht es Internet.';$('#lgM').focus()}
 function goSupa(sess){me=sess.user?.email||'';document.querySelector('[data-tab=arch]').hidden=false;$('#login').hidden=true;assets=supaAssets();local={};reports={};startDb(supaDb())}
 $('#lgB').onclick=async()=>{const m=$('#lgM').value.trim(),pw=$('#lgP').value;if(!m||!pw){$('#lgE').textContent='Bitte E-Mail und Passwort eingeben.';return}
   const b=$('#lgB');b.disabled=true;b.textContent='Anmelden…';$('#lgE').textContent='';
@@ -684,7 +731,7 @@ applyHand();
 openR(location.hash.slice(1));sync('Nur auf diesem Gerät');
 function startDb(d){
   db=d;mode='db';const pend=cur;reports={};sync('Ablage wird geladen…');renderList();
-  const lt=setTimeout(()=>sync('Ablage noch nicht erreichbar…'),10000);let first=true;
+  const lt=setTimeout(()=>{if(!(sb&&pend))sync(navigator.onLine?'Ablage noch nicht erreichbar…':'Offline – Daten von diesem Gerät')},10000);let first=true;
   logos={};db.collection('logos').onSnapshot(s=>{const n={};for(const x of s.docs){const v=x.data();if(v)n[x.id]={...v,id:x.id}}logos=n;if(view==='firma'&&!ed.contains(document.activeElement))renderFirma()},()=>{});
   vorl={};db.collection('vorlagen').onSnapshot(s=>{const n={};for(const x of s.docs){const v=x.data();if(v)n[x.id]={...v,id:x.id}}vorl=n;if(view==='firma'&&!ed.contains(document.activeElement))renderFirma()},()=>{});
   if(sb){archiv={};db.collection('archiv').onSnapshot(s=>{const n={};for(const x of s.docs){const v=x.data();if(v)n[x.id]=v}archiv=n;if(tab==='arch')renderList()},()=>{})}
@@ -698,6 +745,7 @@ function startDb(d){
     e=>{clearTimeout(lt);sync('Verbindung zur Ablage unterbrochen')});
 }
 if(SUPA_URL)startSupa();
+if(SUPA_URL&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 else(async()=>{
   try{dl=await claude.use('downloads')}catch(e){}
   try{assets=await claude.use('assets')}catch(e){}

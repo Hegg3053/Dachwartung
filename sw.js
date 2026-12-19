@@ -1,0 +1,10 @@
+const V='dw-b5ef65b956',LIB='dw-libs-1',CORE=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'],LIBS=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js", "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", "https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap"];
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);await c.addAll(CORE);const l=await caches.open(LIB);
+  await Promise.allSettled(LIBS.map(async u=>{if(await l.match(u))return;const r=await fetch(u,{mode:'cors'});if(r.ok)await l.put(u,r)}));await self.skipWaiting()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('dw-')&&k!==V&&k!==LIB)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||/supabase\.co$/.test(u.hostname))return;
+  if(u.origin===location.origin){if(r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html')){e.respondWith((async()=>{const c=await caches.open(V);
+      try{const n=await Promise.race([fetch(r),new Promise((_,j)=>setTimeout(()=>j(new Error('langsam')),4000))]);if(n.ok)c.put('./index.html',n.clone());return n}
+      catch(x){return(await c.match('./index.html'))||(await c.match('./'))||Response.error()}})());return}
+    e.respondWith(caches.match(r).then(m=>m||fetch(r)));return}
+  e.respondWith((async()=>{const l=await caches.open(LIB),m=await l.match(r.url);if(m)return m;const n=await fetch(r);if(n.ok||n.type==='opaque')l.put(r.url,n.clone()).catch(()=>{});return n})())});
