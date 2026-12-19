@@ -471,14 +471,17 @@ function pdfRows(pages){const all=pages.flat();if(!all.length)return null;
   for(const l of lines){const a=top>bot?[...nums].reverse().find(n=>n.y<=l.y+3):nums.find(n=>n.y>=l.y-3);if(a)txt.get(a).push(l.s)}
   for(const n of nums){const t=txt.get(n).reduce((a,b)=>/[a-zäöü]-$/.test(a)&&/^[a-zäöü]/.test(b)?a.slice(0,-1)+b:(a?a+' '+b:b),'');if(t)rows.push([n.s.replace(/\s+/g,''),t])}
   return rows}
-async function importFiles(files){const xl=files.filter(f=>!/\.pdf$/i.test(f.name)),pd=files.filter(f=>/\.pdf$/i.test(f.name));toast('Protokolle werden gelesen…');
-  try{if(xl.length)await loadXls();if(pd.length)await loadPdfJs()}catch(e){toast('Leseprogramm konnte nicht geladen werden. Internetverbindung prüfen.');return 0}
+const tmo=(p,ms,m)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error(m||'timeout')),ms))]);
+function step(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),90000)}
+async function importFiles(files){const xl=files.filter(f=>!/\.pdf$/i.test(f.name)),pd=files.filter(f=>/\.pdf$/i.test(f.name));step('Leseprogramm wird geladen…');
+  try{if(xl.length)await tmo(loadXls(),30000);if(pd.length)await tmo(loadPdfJs(),30000)}catch(e){toast('Leseprogramm konnte nicht geladen werden. Internetverbindung prüfen.');return 0}
+  const buf=async f=>{step('Datei wird geöffnet: '+f.name);try{return await tmo(f.arrayBuffer(),60000)}catch(e){open.push(f.name);throw e}};const open=[];
   let n=0;const bad=[],scan=[];
-  const keep=async(v,f)=>{const nk=o=>String(o||'').toLowerCase().replace(/[^a-z0-9äöü]/g,''),old=Object.values(vorl).find(x=>x.objekt&&nk(x.objekt)===nk(v.objekt));await saveVorl({...v,id:old?old.id:'x'+nid(),datei:f.name,created:Date.now()});n++};
-  for(const f of xl){try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let got=0;
+  const keep=async(v,f)=>{step('Wird gespeichert: '+f.name);const nk=o=>String(o||'').toLowerCase().replace(/[^a-z0-9äöü]/g,''),old=Object.values(vorl).find(x=>x.objekt&&nk(x.objekt)===nk(v.objekt));await saveVorl({...v,id:old?old.id:'x'+nid(),datei:f.name,created:Date.now()});n++};
+  for(const f of xl){try{const b=await buf(f);step('Wird gelesen: '+f.name);const wb=XLSX.read(b,{type:'array'});let got=0;
     for(const sn of wb.SheetNames){const v=parseSheet(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}),f.name);if(v){await keep(v,f);got++}}if(!got)bad.push(f.name)}catch(e){bad.push(f.name)}}
-  for(const f of pd){try{const pg=await pdfPages(await f.arrayBuffer());if(!pg.flat().length){scan.push(f.name);continue}const rows=pdfRows(pg),v=rows&&parseSheet(rows,f.name);if(v)await keep(v,f);else bad.push(f.name)}catch(e){bad.push(f.name)}}
-  toast((n?`${n} ${n===1?'Objekt':'Objekte'} eingelesen`:'Keine Kontrollpunkte gefunden')+(scan.length?` · eingescannt, ohne Text: ${scan.join(', ')}`:'')+(bad.length?` · nicht lesbar: ${bad.join(', ')}`:''));return n}
+  for(const f of pd){try{const b=await buf(f);step('Wird gelesen: '+f.name);const pg=await tmo(pdfPages(b),60000);if(!pg.flat().length){scan.push(f.name);continue}const rows=pdfRows(pg),v=rows&&parseSheet(rows,f.name);if(v)await keep(v,f);else bad.push(f.name)}catch(e){bad.push(f.name)}}
+  toast((n?`${n} ${n===1?'Objekt':'Objekte'} eingelesen`:'Keine Kontrollpunkte gefunden')+(scan.length?` · eingescannt, ohne Text: ${scan.join(', ')}`:'')+(bad.length?` · nicht lesbar: ${bad.join(', ')}`:''));if(open.length)setTimeout(()=>ask(`Diese Datei${open.length>1?'en':''} konnte${open.length>1?'n':''} nicht geöffnet werden: ${open.join(', ')}. Oft liegt sie noch nicht auf dem iPad. Bitte in der Dateien-App zuerst nach «Auf meinem iPad» kopieren und von dort einlesen.`,'OK'),300);return n}
 /* ---------- Sichern / Übernehmen ---------- */
 async function exportAll(){toast('Sicherung wird erstellt…');const out={app:'Dachwartung',v:1,erstellt:new Date().toISOString(),firma:{...firma},logos:logoList(),vorlagen:Object.values(vorl),reports:[]};
   for(const r of Object.values(reports)){const c=JSON.parse(JSON.stringify(r));for(const a of c.areas||[])for(const it of a.items||[])it.p=await Promise.all((it.p||[]).map(async p=>{const u=p.u||await photoData(p);return u?{u}:p}));out.reports.push(c)}
