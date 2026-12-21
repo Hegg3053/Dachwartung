@@ -146,6 +146,8 @@ body.hand textarea.hw{font-family:var(--hf),'Source Sans 3',sans-serif;font-size
 @media(max-width:600px){.it{grid-template-columns:2em minmax(0,1fr) auto}.it .opts{grid-column:1/-1;grid-row:2;width:100%}.it .x{grid-column:3;grid-row:1}.low{grid-column:1/-1}.row.ms{grid-template-columns:2em minmax(0,1fr) auto}.row.ms select{grid-column:2}.ah{grid-template-columns:auto minmax(0,1fr)}.ah .act{grid-row:auto;grid-column:1/-1;justify-content:flex-start}.ah .ty{grid-column:1/-1}.sr{grid-template-columns:auto minmax(0,1fr) auto}.sr b{grid-column:2/3}.sr input.in{grid-column:1/-1}.sum{grid-template-columns:minmax(0,1fr)}.chips{grid-column:1/-1}.kt{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.kt [data-kf=name]{grid-column:1/-1;grid-row:2}.card{padding:14px}.items{padding:4px 12px 10px}.logo{height:28px}}
 @media(max-width:480px){.opts{gap:4px;grid-template-columns:1fr 1.1fr 1.15fr 1.25fr}.opts button{font-size:14px!important;padding:4px 2px;white-space:normal;line-height:1.1;hyphens:manual}.opts button::before{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#cam{position:fixed;inset:0;background:rgb(0 0 0/.85);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}#cam[hidden]{display:none}#cam .camc{background:var(--card);border-radius:12px;padding:12px;width:min(960px,100%);transition:background .15s}#cam .camc.blitz{background:#fff}#cam video{width:100%;max-height:68vh;background:#000;border-radius:8px;display:block}#cam .acts{justify-content:flex-end}#cam #camShot{min-width:160px}#cam p{margin:8px 0;min-height:1.2em}button.add.cam{font-family:inherit;color:inherit;background:transparent}
 </style>
 </head>
 <body>
@@ -155,6 +157,7 @@ body.hand textarea.hw{font-family:var(--hf),'Source Sans 3',sans-serif;font-size
 <section id="ed"></section>
 </main>
 <div id="modal" role="dialog" aria-modal="true"><div class="card"><p id="mt"></p><div class="acts"><button class="btn" id="mno">Abbrechen</button><button class="btn pri" id="mok">OK</button></div></div></div>
+<div id="cam" role="dialog" aria-modal="true" aria-label="Kamera" hidden><div class="camc"><video id="camV" playsinline autoplay muted></video><p class="muted" id="camM" aria-live="polite"></p><div class="acts"><button class="btn" id="camX">Abbrechen</button><button class="btn" id="camSw" hidden>Kamera wechseln</button><button class="btn pri" id="camShot">Aufnehmen</button></div></div></div>
 <div id="lb" role="dialog" aria-modal="true"><div class="card"><img id="lbi" alt="Foto"><p class="muted" id="lbh" hidden style="margin:0">Mit dem Finger einen Kreis um die Stelle ziehen. Mehrere Kreise sind möglich.</p><div class="acts"><button class="btn" id="lbc">Schliessen</button><button class="btn" id="lbm">Rot markieren</button><button class="btn" id="lbu" hidden>Rückgängig</button><button class="btn pri" id="lbs" hidden>Markierung speichern</button><button class="btn del" id="lbd">Foto entfernen</button></div></div></div>
 <div id="login" hidden><div class="card"><div id="lgLogo"></div><h2>Anmelden</h2><p class="muted" style="margin:0">Mit der E-Mail-Adresse und dem Passwort, die Sie von der Firma erhalten haben.</p><label class="f">E-Mail<input id="lgM" type="email" autocomplete="username" inputmode="email"></label><label class="f">Passwort<input id="lgP" type="password" autocomplete="current-password"></label><p id="lgE" style="color:var(--d);margin:0;min-height:1.2em"></p><button class="btn pri" id="lgB">Anmelden</button></div></div>
 <div id="toast" role="status"></div>
@@ -326,7 +329,7 @@ function itemHtml(a,ai,it,ii){return`<div class="${itCls(it)}" data-a="${ai}" da
 <textarea class="tx" data-if="t" rows="1" placeholder="Kontrollpunkt" aria-label="Kontrollpunkt">${esc(it.t)}</textarea>
 <div class="opts" role="group" aria-label="Zustand">${OPTS.map(([k,l])=>`<button data-o="${k}" aria-pressed="${!!it[k]}">${k==='off'?'Handlungs&shy;bedarf':l}</button>`).join('')}</div>
 <button class="x" data-act="rmit" aria-label="Punkt entfernen">×</button>
-<div class="low"><textarea class="hw" data-if="n" rows="1" placeholder="Bemerkung: gesehen oder gemacht" aria-label="Bemerkung">${esc(it.n)}</textarea><div class="ph">${(it.p||[]).map((p,i)=>`<button class="th" data-ph="${i}" aria-label="Foto anzeigen"><img src="${esc(src(p))}" data-pid="${esc(p.id||'')}" alt="" loading="lazy"></button>`).join('')}${photoOk()?`<label class="add">+ Foto<input type="file" accept="image/*" multiple></label>`:''}</div></div></div>`}
+<div class="low"><textarea class="hw" data-if="n" rows="1" placeholder="Bemerkung: gesehen oder gemacht" aria-label="Bemerkung">${esc(it.n)}</textarea><div class="ph">${(it.p||[]).map((p,i)=>`<button class="th" data-ph="${i}" aria-label="Foto anzeigen"><img src="${esc(src(p))}" data-pid="${esc(p.id||'')}" alt="" loading="lazy"></button>`).join('')}${photoOk()?`${CAMOK&&hasCam?'<button class="add cam" data-act="cam">📷 Kamera</button>':''}<label class="add">+ Foto<input type="file" accept="image/*" multiple></label>`:''}</div></div></div>`}
 function photoOk(){return mode==='local'||!!assets}
 let fold={};try{fold=JSON.parse(localStorage.getItem('dachwartung.fold')||'{}')}catch(e){}
 const isFold=a=>!!(a&&a.id&&fold[a.id]);function setFold(a,v){if(!a||!a.id)return;if(v)fold[a.id]=1;else delete fold[a.id];try{localStorage.setItem('dachwartung.fold',JSON.stringify(fold))}catch(e){}}
@@ -383,7 +386,7 @@ ${S(`${web?4:3}. Kontrolle auf dem Dach`,`<ul>
 <li>Bei jedem Punkt antippen: <span class="hk ok">i.O.</span> <span class="hk">Mangel</span> <span class="hk">Repariert</span> <span class="hk off">Handlungsbedarf</span></li>
 <li><b>Mangel + Repariert</b> zusammen bedeutet: Mangel gefunden und gleich behoben.</li>
 <li><b>Bemerkung</b> ins Feld schreiben oder einen <b>Schnelltext</b> darunter antippen (z. B. «gereinigt, gut»). Die Schnelltexte lassen sich unter Firmendaten anpassen.</li>
-<li><b>+ Foto</b>: Foto aufnehmen oder aus der Mediathek wählen. Foto antippen, dann mit dem Finger einen <b>roten Kreis</b> um die Stelle ziehen.</li>
+<li><b>+ Foto</b>: Foto aufnehmen oder aus der Mediathek wählen. Am Surface oder Laptop gibt es zusätzlich <b>📷 Kamera</b>: Kamera öffnet sich in der App, «Aufnehmen» antippen, mehrere Fotos nacheinander möglich, dann «Fertig». Foto antippen, dann mit dem Finger einen <b>roten Kreis</b> um die Stelle ziehen.</li>
 <li><b>+ Punkt</b> ergänzt einen eigenen Kontrollpunkt, <b>×</b> entfernt einen Punkt.</li>
 <li><b>+ Dachfläche hinzufügen</b> unten, falls vor Ort noch eine Fläche dazukommt.</li>
 <li><b>Auf- und zuklappen</b>: Mit dem Pfeil <b>▾</b> neben der Nummer oder dem Zähler rechts (z. B. «3 von 8») eine Dachfläche zuklappen. So muss man weniger scrollen. «Alle zuklappen» und «Alle aufklappen» stehen über der ersten Dachfläche. Bei ✓ ist eine Fläche fertig, orange heisst offener Mangel.</li></ul>
@@ -665,6 +668,7 @@ ed.addEventListener('change',async e=>{const t=e.target;
   if(t.type==='file'&&t.files.length){const row=t.closest('.it');addPhotos(+row.dataset.a,+row.dataset.i,[...t.files]);t.value=''}});
 ed.addEventListener('click',async e=>{const t=e.target,a=t.closest('[data-act]')?.dataset.act;
   if(a==='back')return openR(null);
+  if(a==='cam'){const row=t.closest('.it');openCam(+row.dataset.a,+row.dataset.i);return}
   if(a==='tgarea'){const sec=t.closest('.area'),r=reports[cur],ar=r&&r.areas[+sec.dataset.a];const z=!sec.classList.contains('zu');sec.classList.toggle('zu',z);sec.querySelector('.tg').setAttribute('aria-expanded',!z);setFold(ar,z);if(!z)sizeAll();else if(sec.getBoundingClientRect().top<0)sec.scrollIntoView({block:'start'});return}
   if(a==='foldall'||a==='openall'){const r=reports[cur],z=a==='foldall';ed.querySelectorAll('.area[data-a]').forEach(sec=>{sec.classList.toggle('zu',z);sec.querySelector('.tg').setAttribute('aria-expanded',!z);setFold(r.areas[+sec.dataset.a],z)});if(!z)sizeAll();return}
   if(a==='new')return startNew();
@@ -707,6 +711,27 @@ ed.addEventListener('click',async e=>{const t=e.target,a=t.closest('[data-act]')
     b.disabled=false;b.textContent='PDF erstellen'}});
 addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id!==cur&&reports[id])openR(id)});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contains('on')){$('#lb').classList.remove('on');lbReset()}if($('#modal').classList.contains('on'))$('#mno').click()}});
+
+/* ---------- Kamera direkt in der App (Surface / Windows / Mac) ---------- */
+const CAMOK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+let hasCam=false,camS=null,camRef=null,camList=[],camIdx=0,camN=0;
+if(CAMOK&&navigator.mediaDevices.enumerateDevices)navigator.mediaDevices.enumerateDevices().then(d=>{if(d.some(x=>x.kind==='videoinput')){hasCam=true;if(cur&&!view&&!ed.contains(document.activeElement))rerender()}}).catch(()=>{});
+async function camStart(){if(camS)camS.getTracks().forEach(t=>t.stop());camS=null;const v=$('#camV');
+  const dev=camList[camIdx];const c=dev?{deviceId:{exact:dev.deviceId},width:{ideal:1920},height:{ideal:1440}}:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}};
+  camS=await navigator.mediaDevices.getUserMedia({video:c,audio:false});v.srcObject=camS;await v.play().catch(()=>{});
+  if(!camList.length){try{camList=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');const id=camS.getVideoTracks()[0]?.getSettings?.().deviceId;const i=camList.findIndex(x=>x.deviceId===id);camIdx=i<0?0:i}catch(e){}}
+  $('#camSw').hidden=camList.length<2}
+async function openCam(ai,ii){camRef=[ai,ii];camN=0;$('#camM').textContent='';$('#cam').hidden=false;$('#camShot').disabled=true;
+  try{await camStart();$('#camShot').disabled=false;$('#camShot').focus()}
+  catch(e){const n=e&&e.name;$('#camM').textContent=n==='NotAllowedError'||n==='SecurityError'?'Der Zugriff auf die Kamera wurde nicht erlaubt. Im Browser oben in der Adresszeile auf das Schloss- bzw. Kamera-Symbol tippen und die Kamera erlauben, dann nochmals versuchen. Sonst «+ Foto» verwenden.':n==='NotFoundError'||n==='OverconstrainedError'?'Keine Kamera gefunden. Bitte «+ Foto» verwenden.':n==='NotReadableError'?'Die Kamera wird gerade von einem anderen Programm benutzt. Dieses schliessen und nochmals versuchen.':'Kamera konnte nicht gestartet werden. Bitte «+ Foto» verwenden.'}}
+function closeCam(){if(camS)camS.getTracks().forEach(t=>t.stop());camS=null;$('#camV').srcObject=null;$('#cam').hidden=true}
+$('#camX').onclick=closeCam;
+$('#camSw').onclick=async()=>{if(camList.length<2)return;camIdx=(camIdx+1)%camList.length;try{await camStart()}catch(e){$('#camM').textContent='Diese Kamera lässt sich nicht starten.'}};
+$('#camShot').onclick=async()=>{const v=$('#camV');if(!camRef||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const f=$('#cam .camc');f.classList.add('blitz');setTimeout(()=>f.classList.remove('blitz'),180);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)return;camN++;$('#camM').textContent=camN===1?'1 Foto übernommen. Weitere aufnehmen oder «Fertig».':camN+' Fotos übernommen. Weitere aufnehmen oder «Fertig».';$('#camX').textContent='Fertig';
+  await addPhotos(camRef[0],camRef[1],[new File([b],'kamera_'+Date.now()+'.jpg',{type:'image/jpeg'})])};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cam').hidden)closeCam();if((e.key===' '||e.key==='Enter')&&!$('#cam').hidden&&document.activeElement===document.body){e.preventDefault();$('#camShot').click()}});
 /* ---------- Gemeinsame Ablage ausserhalb von Claude (Supabase) ---------- */
 const SUPA_URL="https://rqdmcusevckjzblelerp.supabase.co",SUPA_KEY="sb_publishable_3i1SoWd5--yMPlPY-6vvcg_V8oMaK40";
 let sb=null,me='';
