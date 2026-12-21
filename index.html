@@ -394,7 +394,7 @@ ${S(`${web?4:3}. Kontrolle auf dem Dach`,`<ul>
 ${S(`${web?5:4}. Abschluss, Unterschrift und PDF`,`<ol>
 <li>Bei <b>Besonderes</b> und <b>Empfohlene Massnahmen</b> festhalten, was zu tun ist, mit Dringlichkeit.</li>
 <li><b>Unterschriften</b>: Kontrolleur und Kunde unterschreiben mit dem Finger. Mit dem Schalter lässt sich das Unterschriftenfeld ausschalten.</li>
-<li><b>«PDF erstellen»</b>: Danach erscheint das Teilen-Menü. Per Mail an den Kunden senden oder mit «In Dateien sichern» in SharePoint/OneDrive ablegen.</li>
+<li><b>«PDF erstellen»</b>: Auf dem <b>iPad</b> erscheint das Teilen-Menü: per Mail senden oder mit «In Dateien sichern» → OneDrive → SharePoint ablegen. Auf dem <b>Surface/PC</b> erscheint «Speichern unter»: den SharePoint-Ordner wählen. Der zuletzt gewählte Ordner wird gemerkt.</li>
 <li><b>«Als abgeschlossen markieren»</b>, wenn alles erledigt ist.</li></ol>`)}
 ${S(`${web?6:5}. Planung${web?', Archiv':''} und Folgekontrolle`,`<ul>
 <li>Reiter <b>Planung</b> (links bzw. oben): Wann welches Objekt wieder fällig ist. Rot = überfällig, orange = in den nächsten 2 Monaten.</li>
@@ -499,9 +499,15 @@ async function importXls(files){toast('Excel wird gelesen…');try{await loadXls
     if(!got)bad.push(f.name)}catch(e){bad.push(f.name)}}
   toast((n?`${n} ${n===1?'Objekt':'Objekte'} eingelesen`:'Keine Kontrollpunkte gefunden')+(bad.length?` · nicht lesbar: ${bad.join(', ')}`:''));return n}
 /* Ohne Claude (Datei direkt im Browser): Teilen-Menü oder normaler Download */
-async function saveBlob(blob,name){const f=new File([blob],name,{type:blob.type||'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(x){if(x&&x.name==='AbortError')return}}
-  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('PDF heruntergeladen')}
+const MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function saveBlob(blob,name){const pdf=/\.pdf$/i.test(name),f=new File([blob],name,{type:blob.type||(pdf?'application/pdf':'application/octet-stream')});
+  if(!MOB&&window.showSaveFilePicker){try{
+      if(navigator.userActivation&&!navigator.userActivation.isActive&&!await ask(`«${name}» ist bereit.`,'Speichern unter…')){toast('Speichern abgebrochen');return}
+      const h=await showSaveFilePicker({id:pdf?'dachwartung-pdf':'dachwartung-sich',suggestedName:name,startIn:'documents',types:[pdf?{description:'PDF-Dokument',accept:{'application/pdf':['.pdf']}}:{description:'Sicherung',accept:{'application/json':['.json']}}]});
+      const w=await h.createWritable();await w.write(blob);await w.close();toast('Gespeichert: '+h.name);return}
+    catch(x){if(x&&x.name==='AbortError'){toast('Speichern abgebrochen');return}}}
+  if(MOB&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(x){if(x&&x.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(pdf?'PDF im Ordner «Downloads» gespeichert':'Datei im Ordner «Downloads» gespeichert')}
 /* ---------- PDF einlesen ---------- */
 let pdfP=null;
 function loadPdfJs(){const s=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
