@@ -35,7 +35,7 @@ header{background:var(--card);border-bottom:3px solid var(--bl);padding:10px max
 main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
 #list{position:sticky;top:12px}
 .help details{border-top:1px solid var(--line)}.help details:first-of-type{border-top:0}.help summary{font-weight:700;padding:14px 0;cursor:pointer;font-size:1.05rem}.help .hb{padding:0 0 14px}.help ol,.help ul{margin:0;padding-left:22px}.help li{margin:6px 0;line-height:1.45}.help .tip{background:var(--line);border-radius:8px;padding:10px 12px;margin:10px 0 0}.hk{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-weight:600;font-size:.9em}.hk.ok{background:var(--ok,#4c9a2a);color:#fff;border-color:transparent}.hk.off{background:var(--d);color:#fff;border-color:transparent}
-.ah .tg{background:none;border:0;padding:0 2px 0 0;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px;min-width:44px}.ah .chev{font-size:15px;display:inline-block;transition:transform .15s}.area.zu .chev{transform:rotate(-90deg)}.area.zu .items{display:none}.ast{margin-left:auto;border:0;border-radius:999px;padding:5px 12px;min-height:32px;font:600 13px inherit;font-family:inherit;background:var(--card);color:var(--mut);cursor:pointer;white-space:nowrap}.ast.ok{background:color-mix(in srgb,var(--ok,#4c9a2a) 22%,var(--card));color:var(--ink,inherit)}.ast.m{background:color-mix(in srgb,var(--m) 25%,var(--card));color:var(--ink,inherit)}.foldbar{justify-content:flex-end;margin:0 0 10px}
+.ah .tg{background:none;border:0;padding:0 2px 0 0;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px;min-width:44px}.ah .chev{font-size:15px;display:inline-block;transition:transform .15s}.area.zu .chev{transform:rotate(-90deg)}.area.zu .items{display:none}.ast{margin-left:auto;border:0;border-radius:999px;padding:5px 12px;min-height:32px;font:600 13px inherit;font-family:inherit;background:var(--card);color:var(--mut);cursor:pointer;white-space:nowrap}.ast.ok{background:color-mix(in srgb,var(--ok,#4c9a2a) 22%,var(--card));color:var(--ink,inherit)}.ast.m{background:color-mix(in srgb,var(--m) 25%,var(--card));color:var(--ink,inherit)}.foldbar{justify-content:flex-end;margin:0 0 10px}.row .bph{grid-column:2/-1;margin:2px 0 6px}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--line);padding:4px;border-radius:10px;margin-bottom:10px}
 .tabs button{min-height:40px;border:0;border-radius:7px;background:transparent;font-weight:600}
 .tabs [aria-selected=true]{background:var(--card);color:var(--bl);box-shadow:0 1px 2px rgb(0 0 0/.12)}
@@ -348,7 +348,7 @@ ${fv('name')?'':`<div class="note">Für die Fusszeile im PDF fehlen noch Ihre Fi
 ${r.areas.length>1?`<div class="acts foldbar"><button class="btn sm" data-act="foldall">Alle zuklappen</button><button class="btn sm" data-act="openall">Alle aufklappen</button></div>`:''}${r.areas.map(areaHtml).join('')}
 <div class="acts" style="margin-bottom:16px"><button class="btn" data-act="addarea">+ Dachfläche hinzufügen</button></div>
 <div id="picker"></div>
-<section class="card"><h2>Besonderes</h2>${(r.bes||[]).map((b,i)=>`<div class="row" data-b="${i}"><span class="nr">${i+1}</span><textarea class="hw" data-bf="t" rows="2" aria-label="Besonderes">${esc(b.t)}</textarea><button class="x" data-act="rmb" aria-label="Entfernen">×</button></div>`).join('')}<button class="btn sm" data-act="addb">+ Eintrag</button></section>
+<section class="card"><h2>Besonderes</h2>${(r.bes||[]).map((b,i)=>`<div class="row" data-b="${i}"><span class="nr">${i+1}</span><textarea class="hw" data-bf="t" rows="2" aria-label="Besonderes">${esc(b.t)}</textarea><button class="x" data-act="rmb" aria-label="Entfernen">×</button><div class="ph bph">${(b.p||[]).map((p,i)=>`<button class="th" data-ph="${i}" aria-label="Foto anzeigen"><img src="${esc(src(p))}" data-pid="${esc(p.id||'')}" alt="" loading="lazy"></button>`).join('')}${photoOk()?`${CAMOK&&hasCam?'<button class="add cam" data-act="cam">📷 Kamera</button>':''}<label class="add">+ Foto<input type="file" accept="image/*" multiple></label>`:''}</div></div>`).join('')}<button class="btn sm" data-act="addb">+ Eintrag</button></section>
 <section class="card"><h2>Empfohlene Massnahmen</h2>${(r.massn||[]).map((m,i)=>`<div class="row ms" data-m2="${i}"><span class="nr">${i+1}</span><textarea class="hw" data-mf="t" rows="2" placeholder="Massnahme" aria-label="Massnahme">${esc(m.t)}</textarea><select class="in" data-mf="prio" aria-label="Priorität"><option value="">Priorität</option>${PRIO.map(p=>`<option${m.prio===p?' selected':''}>${p}</option>`).join('')}</select><select class="in" data-mf="off" aria-label="Offerte"><option value="">Offerte</option><option${m.off==='Offerte folgt'?' selected':''}>Offerte folgt</option><option${m.off==='keine Offerte'?' selected':''}>keine Offerte</option></select><button class="x" data-act="rmm" aria-label="Entfernen">×</button></div>`).join('')}<button class="btn sm" data-act="addm">+ Massnahme</button></section>
 <section class="card"><h2 style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">Unterschriften<label class="sw"><input type="checkbox" data-sigon ${r.sigOn!==false?'checked':''}><span>${r.sigOn!==false?'im Bericht':'ausgeschaltet'}</span></label></h2>${r.sigOn===false?'<p class="muted" style="margin:0">Der Bericht wird ohne Unterschriftenfeld erstellt.</p>':`<div class="sig">${[['k','Kontrolleur',r.kontrolleur],['c','Eigentümer / Auftraggeber',r.sig?.cName||r.eigentuemer]].map(([k,t,n])=>`<div><div class="muted" style="margin-bottom:4px">${t}</div><canvas class="pad" data-sig="${k}" width="600" height="260"></canvas><div class="acts" style="margin-top:6px"><input class="in" data-sn="${k}" value="${esc(k==='k'?r.kontrolleur:n)}" placeholder="Name" style="flex:1" aria-label="Name ${t}"><button class="btn sm" data-act="sigclr" data-k="${k}">Löschen</button></div></div>`).join('')}</div>`}</section>
 <section class="card"><h2>Abschluss</h2><div class="acts"><button class="btn pri" data-act="pdf">PDF erstellen</button><button class="btn" data-act="fertig">${r.status==='fertig'?'Wieder öffnen':'Als abgeschlossen markieren'}</button><button class="btn" data-act="next">Folgekontrolle anlegen</button><button class="btn del" data-act="del">Löschen</button></div><p class="muted">${mode==='db'?'Gespeichert in der gemeinsamen Ablage.':'Nur auf diesem Gerät gespeichert.'}${photoOk()?'':' Fotos können nur Bearbeiter hinzufügen.'}</p></section>`;
@@ -392,7 +392,7 @@ ${S(`${web?4:3}. Kontrolle auf dem Dach`,`<ul>
 <li><b>Auf- und zuklappen</b>: Mit dem Pfeil <b>▾</b> neben der Nummer oder dem Zähler rechts (z. B. «3 von 8») eine Dachfläche zuklappen. So muss man weniger scrollen. «Alle zuklappen» und «Alle aufklappen» stehen über der ersten Dachfläche. Bei ✓ ist eine Fläche fertig, orange heisst offener Mangel.</li></ul>
 <p class="tip">Alles wird laufend automatisch gespeichert. Oben rechts steht, ob es gespeichert ist.</p>`)}
 ${S(`${web?5:4}. Abschluss, Unterschrift und PDF`,`<ol>
-<li>Bei <b>Besonderes</b> und <b>Empfohlene Massnahmen</b> festhalten, was zu tun ist, mit Dringlichkeit.</li>
+<li>Bei <b>Besonderes</b> und <b>Empfohlene Massnahmen</b> festhalten, was zu tun ist, mit Dringlichkeit. Bei Besonderes lassen sich mit <b>+ Foto</b> auch Fotos anfügen. Sie erscheinen im PDF bei der Fotodokumentation.</li>
 <li><b>Unterschriften</b>: Kontrolleur und Kunde unterschreiben mit dem Finger. Mit dem Schalter lässt sich das Unterschriftenfeld ausschalten.</li>
 <li><b>«PDF erstellen»</b>: Auf dem <b>iPad</b> erscheint das Teilen-Menü: per Mail senden oder mit «In Dateien sichern» → OneDrive → SharePoint ablegen. Auf dem <b>Surface/PC</b> erscheint «Speichern unter»: den SharePoint-Ordner wählen. Der zuletzt gewählte Ordner wird gemerkt.</li>
 <li><b>«Als abgeschlossen markieren»</b>, wenn alles erledigt ist.</li></ol>`)}
@@ -440,7 +440,9 @@ function initPads(r){ed.querySelectorAll('canvas.pad').forEach(cv=>{const k=cv.d
 /* ---------- Fotos ---------- */
 function loadImg(f){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)})}
 async function shrink(f,max,q,asUrl){const i=await loadImg(f),s=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);return asUrl?c.toDataURL('image/jpeg',q):new Promise(r=>c.toBlob(r,'image/jpeg',q))}
-async function addPhotos(ai,ii,files){const r=reports[cur];if(!r||ro)return;toast('Foto wird gespeichert…');const it=r.areas[ai].items[ii];
+const pT=(r,ai,ii)=>ai==='b'?r?.bes?.[ii]:r?.areas?.[ai]?.items?.[ii];
+const rowRef=row=>row.dataset.b!=null?['b',+row.dataset.b]:[+row.dataset.a,+row.dataset.i];
+async function addPhotos(ai,ii,files){const r=reports[cur];if(!r||ro)return;toast('Foto wird gespeichert…');const it=pT(r,ai,ii);if(!it)return;
   for(const f of files){try{if(mode==='db')it.p=[...(it.p||[]),{id:(await assets.upload(await shrink(f,1600,.82))).id}];else it.p=[...(it.p||[]),{u:await shrink(f,1000,.7,true)}];touch(r)}catch(e){toast('Foto konnte nicht gespeichert werden')}}
   if(cur===r.id)rerender()}
 let lbRef=null;
@@ -456,13 +458,13 @@ $('#lbm').onclick=async()=>{const im=$('#lbi'),i=new Image();i.src=im.src;try{aw
   cv.onpointermove=e=>{if(!ann?.cur)return;const p=pt(e);ann.cur[2]=p[0];ann.cur[3]=p[1];annDraw()};
   cv.onpointerup=cv.onpointercancel=()=>{if(!ann?.cur)return;const c=ann.cur;ann.cur=null;if(Math.abs(c[2]-c[0])+Math.abs(c[3]-c[1])>cv.width/40)ann.els.push(c);annDraw()}};
 $('#lbu').onclick=()=>{if(ann){ann.els.pop();annDraw()}};
-$('#lbs').onclick=async()=>{if(!ann)return;if(!ann.els.length){lbReset();return}const[ai,ii,pi]=lbRef,r=reports[cur],it=r?.areas[ai]?.items[ii],old=it?.p?.[pi];if(!old||ro)return;
+$('#lbs').onclick=async()=>{if(!ann)return;if(!ann.els.length){lbReset();return}const[ai,ii,pi]=lbRef,r=reports[cur],it=pT(r,ai,ii),old=it?.p?.[pi];if(!old||ro)return;
   const b=$('#lbs');b.disabled=true;b.textContent='Wird gespeichert…';
   try{let np;if(mode==='db'){const blob=await new Promise(res=>ann.cv.toBlob(res,'image/jpeg',.85));np={id:(await assets.upload(blob)).id}}else np={u:ann.cv.toDataURL('image/jpeg',.72)};
     it.p=it.p.map((p,j)=>j===pi?np:p);touch(r);if(old.id&&assets)assets.delete(old.id).catch(()=>{});$('#lb').classList.remove('on');lbReset();rerender();toast('Markierung gespeichert')}
   catch(e){toast('Markierung konnte nicht gespeichert werden')}b.disabled=false;b.textContent='Markierung speichern'};
 $('#lbc').onclick=()=>{$('#lb').classList.remove('on');lbReset()};
-$('#lbd').onclick=async()=>{const[ai,ii,pi]=lbRef,r=reports[cur];$('#lb').classList.remove('on');if(!await ask('Dieses Foto endgültig entfernen?','Entfernen'))return;const it=r.areas[ai].items[ii],p=it.p[pi];it.p=it.p.filter((_,j)=>j!==pi);touch(r);if(p&&p.id&&assets)assets.delete(p.id).catch(()=>{});rerender()};
+$('#lbd').onclick=async()=>{const[ai,ii,pi]=lbRef,r=reports[cur];$('#lb').classList.remove('on');if(!await ask('Dieses Foto endgültig entfernen?','Entfernen'))return;const it=pT(r,ai,ii),p=it.p[pi];it.p=it.p.filter((_,j)=>j!==pi);touch(r);if(p&&p.id&&assets)assets.delete(p.id).catch(()=>{});rerender()};
 /* ---------- Excel einlesen ---------- */
 let xlsP=null;
 function loadXls(){const s=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
@@ -551,13 +553,13 @@ async function importFiles(files){const xl=files.filter(f=>!/\.pdf$/i.test(f.nam
   toast((n?`${n} ${n===1?'Objekt':'Objekte'} eingelesen`:'Keine Kontrollpunkte gefunden')+(scan.length?` · eingescannt, ohne Text: ${scan.join(', ')}`:'')+(bad.length?` · nicht lesbar: ${bad.join(', ')}`:''));if(open.length)setTimeout(()=>ask(`Diese Datei${open.length>1?'en':''} konnte${open.length>1?'n':''} nicht geöffnet werden: ${open.join(', ')}. Oft liegt sie noch nicht auf dem iPad. Bitte in der Dateien-App zuerst nach «Auf meinem iPad» kopieren und von dort einlesen.`,'OK'),300);return n}
 /* ---------- Sichern / Übernehmen ---------- */
 async function exportAll(){toast('Sicherung wird erstellt…');const out={app:'Dachwartung',v:1,erstellt:new Date().toISOString(),firma:{...firma},logos:logoList(),vorlagen:Object.values(vorl),reports:[]};
-  for(const r of Object.values(reports)){const c=JSON.parse(JSON.stringify(r));for(const a of c.areas||[])for(const it of a.items||[])it.p=await Promise.all((it.p||[]).map(async p=>{const u=p.u||await photoData(p);return u?{u}:p}));out.reports.push(c)}
+  for(const r of Object.values(reports)){const c=JSON.parse(JSON.stringify(r));for(const it of [...(c.areas||[]).flatMap(a=>a.items||[]),...(c.bes||[])])it.p=await Promise.all((it.p||[]).map(async p=>{const u=p.u||await photoData(p);return u?{u}:p}));out.reports.push(c)}
   const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),name='Dachwartung_Sicherung_'+fd(today())+'.json';
   if(dl){try{await dl.save({filename:name,data:blob});toast('Sicherung gespeichert')}catch(x){toast('Speichern abgebrochen')}}else await saveBlob(blob,name)}
 async function importAll(f){let d;try{d=JSON.parse(await f.text())}catch(e){toast('Diese Datei ist keine Sicherung der App');return}if(!d||d.app!=='Dachwartung'||!Array.isArray(d.reports)){toast('Diese Datei ist keine Sicherung der App');return}
   if(!await ask(`${d.reports.length} Protokolle, ${(d.vorlagen||[]).length} eingelesene Objekte und ${(d.logos||[]).length} Logos übernehmen? Protokolle mit gleicher Kennung werden ersetzt.`,'Übernehmen'))return;
   toast('Sicherung wird übernommen…');let n=0;
-  for(const r0 of d.reports){const r=up(r0);if(!r||!r.id)continue;for(const a of r.areas||[])for(const it of a.items||[])it.p=await Promise.all((it.p||[]).map(async p=>{if(p.u&&mode==='db'&&assets){try{const b=await(await fetch(p.u)).blob();return{id:(await assets.upload(b)).id}}catch(e){return p}}return p}));
+  for(const r0 of d.reports){const r=up(r0);if(!r||!r.id)continue;for(const it of [...(r.areas||[]).flatMap(a=>a.items||[]),...(r.bes||[])])it.p=await Promise.all((it.p||[]).map(async p=>{if(p.u&&mode==='db'&&assets){try{const b=await(await fetch(p.u)).blob();return{id:(await assets.upload(b)).id}}catch(e){return p}}return p}));
     reports[r.id]=r;dirty.add(r.id);await flush(r.id);n++}
   for(const l of d.logos||[])if(okLogo(l))await saveLogo(l);for(const v of d.vorlagen||[])if(v&&v.id&&Array.isArray(v.areas))await saveVorl(v);
   if(d.firma&&!firma.name){firma={...d.firma};saveFirma()}
@@ -574,6 +576,7 @@ async function buildPdf(r){await loadLibs();const{jsPDF}=window.jspdf,doc=new js
   const photos=[],fmap=new Map();let fn=0;const HF=hand(),INKC=inkRgb();if(HF){try{doc.addFileToVFS(HF.n+'.ttf',HF.d);doc.addFont(HF.n+'.ttf',HF.n,'normal')}catch(e){}}
   const hw=(sz,extra)=>HF?{font:HF.n,fontStyle:'normal',fontSize:sz*HF.s,textColor:INKC,...extra}:{fontSize:sz,...extra};
   for(const[ai,a]of r.areas.entries())for(const[ii,it]of(a.items||[]).entries())for(const p of it.p||[]){fn++;photos.push({p,no:fn,ref:`${ai+1}.${ii+1}`,t:it.t});(fmap.get(it)||fmap.set(it,[]).get(it)).push(fn)}
+  const BES=(r.bes||[]).filter(b=>String(b.t||'').trim()||b.p?.length);for(const[bi,b]of BES.entries())for(const p of b.p||[]){fn++;photos.push({p,no:fn,ref:`Besonderes ${bi+1}`,t:b.t||''});(fmap.get(b)||fmap.set(b,[]).get(b)).push(fn)}
   // Titelhöhe = Höhe von «hegg» im Logo (Oberkante h bis Grundlinie = 74.9 % der Bildhöhe; Versalhöhe Helvetica = 0.718 em)
   const LG=getLogo(r.logo),TT=clean(fv('titel')||'Bericht Dachkontrolle'),Y0=11;let p1w,p1h,base1;doc.setFont('helvetica','bold');
   if(LG.std){p1w=74;for(;p1w>40;p1w--){doc.setFontSize(p1w*LG.r*.749/.718/.3528);if(doc.getTextWidth(TT)+p1w+8<=TW)break}p1h=p1w*LG.r;base1=Y0+p1h*162/207}
@@ -604,7 +607,8 @@ async function buildPdf(r){await loadLibs();const{jsPDF}=window.jspdf,doc=new js
         if(it&&it[k]){doc.setLineWidth(.55);doc.line(x-1.2,yy,x-.3,yy+1);doc.line(x-.3,yy+1,x+1.4,yy-1.2)}}});
     y=doc.lastAutoTable.finalY+7}
   const simple=(title,cols,body,cs)=>{if(!body.length)return;doc.autoTable({...base,startY:y,head:[[{content:title,colSpan:cols.length,styles:{fillColor:BAND,textColor:BL,fontStyle:'bold',fontSize:10.5,cellPadding:{top:2.4,bottom:2.4,left:2,right:2}}}],cols],headStyles:{fillColor:BL,textColor:255,fontSize:7.8,fontStyle:'bold',lineWidth:0},body,columnStyles:cs,rowPageBreak:'avoid'});y=doc.lastAutoTable.finalY+7};
-  simple('Besonderes',['Nr','Bemerkung'],(r.bes||[]).filter(b=>b.t).map((b,i)=>[i+1,clean(b.t)]),{0:{cellWidth:11,halign:'center',textColor:MUT},1:hw(8.8)});
+  if(BES.some(b=>b.p?.length))simple('Besonderes',['Nr','Bemerkung','Foto'],BES.map((b,i)=>[i+1,clean(b.t||''),fmap.get(b)?'Foto '+fmap.get(b).join(', '):'']),{0:{cellWidth:11,halign:'center',textColor:MUT},1:hw(8.8),2:{cellWidth:24,fontSize:7.5,textColor:MUT}});
+  else simple('Besonderes',['Nr','Bemerkung'],BES.map((b,i)=>[i+1,clean(b.t)]),{0:{cellWidth:11,halign:'center',textColor:MUT},1:hw(8.8)});
   simple('Empfohlene Massnahmen',['Nr','Massnahme','Priorität','Offerte'],(r.massn||[]).filter(m=>m.t).map((m,i)=>[i+1,clean(m.t),m.prio||'',m.off||'']),{0:{cellWidth:11,halign:'center',textColor:MUT},1:hw(8.8),2:{cellWidth:32},3:{cellWidth:28}});
   const H=297,BOT=H-24;
   if(photos.length){if(y>BOT-70){doc.addPage();y=31}
@@ -671,10 +675,10 @@ ed.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.deflogo){firma.defLogo=t.dataset.deflogo;saveFirma();return}
   if(t.hasAttribute('data-logoup')&&t.files.length){const f=t.files[0];t.value='';toast('Logo wird vorbereitet…');try{const g=await prepLogo(f);await saveLogo({id:'l'+nid(),name:f.name.replace(/\.[^.]+$/,'').slice(0,60),data:g.data,r:g.r,created:Date.now()});renderFirma();toast('Logo gespeichert')}catch(x){toast('Dieses Bild konnte nicht gelesen werden')}return}
   if(t.hasAttribute('data-sigon')){const r=reports[cur];if(r&&!ro){r.sigOn=t.checked;touch(r);rerender()}}
-  if(t.type==='file'&&t.files.length){const row=t.closest('.it');addPhotos(+row.dataset.a,+row.dataset.i,[...t.files]);t.value=''}});
+  if(t.type==='file'&&t.files.length){const row=t.closest('.it,[data-b]');if(row){addPhotos(...rowRef(row),[...t.files]);t.value=''}}});
 ed.addEventListener('click',async e=>{const t=e.target,a=t.closest('[data-act]')?.dataset.act;
   if(a==='back')return openR(null);
-  if(a==='cam'){const row=t.closest('.it');openCam(+row.dataset.a,+row.dataset.i);return}
+  if(a==='cam'){const row=t.closest('.it,[data-b]');openCam(...rowRef(row));return}
   if(a==='tgarea'){const sec=t.closest('.area'),r=reports[cur],ar=r&&r.areas[+sec.dataset.a];const z=!sec.classList.contains('zu');sec.classList.toggle('zu',z);sec.querySelector('.tg').setAttribute('aria-expanded',!z);setFold(ar,z);if(!z)sizeAll();else if(sec.getBoundingClientRect().top<0)sec.scrollIntoView({block:'start'});return}
   if(a==='foldall'||a==='openall'){const r=reports[cur],z=a==='foldall';ed.querySelectorAll('.area[data-a]').forEach(sec=>{sec.classList.toggle('zu',z);sec.querySelector('.tg').setAttribute('aria-expanded',!z);setFold(r.areas[+sec.dataset.a],z)});if(!z)sizeAll();return}
   if(a==='new')return startNew();
@@ -693,7 +697,7 @@ ed.addEventListener('click',async e=>{const t=e.target,a=t.closest('[data-act]')
     const ob=t.closest('[data-o]');if(ob){const k=ob.dataset.o;it[k]=!it[k];if(it[k]&&k==='io')it.mg=false;if(it[k]&&k==='mg')it.io=false;if(it[k]&&k==='na')it.io=it.mg=it.rep=it.off=false;if(it[k]&&k!=='na')it.na=false;
       row.className=itCls(it);row.querySelectorAll('.opts button').forEach(b=>b.setAttribute('aria-pressed',!!it[b.dataset.o]));touch(r);updSum();if(it[k]&&k!=='io'&&k!=='na'&&!it.n)row.querySelector('[data-if=n]').focus();return}
     const ch=t.closest('[data-chip]');if(ch){const ta=row.querySelector('[data-if=n]'),cur0=String(it.n||'').replace(/[\s,]+$/,'');it.n=(cur0?cur0+', ':'')+ch.dataset.chip;ta.value=it.n;grow(ta);touch(r);ta.focus();return}}
-  const th=t.closest('[data-ph]');if(th){lbRef=[+row.dataset.a,+row.dataset.i,+th.dataset.ph];lbReset();$('#lbi').src=th.querySelector('img').src;$('#lb').classList.add('on');$('#lbc').focus();return}
+  const th=t.closest('[data-ph]');if(th){const pr=t.closest('.it,[data-b]');lbRef=[...rowRef(pr),+th.dataset.ph];lbReset();$('#lbi').src=th.querySelector('img').src;$('#lb').classList.add('on');$('#lbc').focus();return}
   if(ro&&a!=='pdf')return;
   const ai=+t.closest('.area')?.dataset.a;
   if(a==='addit'){r.areas[ai].items.push(newIt(''));touch(r);rerender();const rows=ed.querySelectorAll(`.area[data-a="${ai}"] .tx`);rows[rows.length-1]?.focus()}
@@ -703,7 +707,7 @@ ed.addEventListener('click',async e=>{const t=e.target,a=t.closest('[data-act]')
   if(a==='addk'){(r.kontakte=r.kontakte||[]).push({rolle:'',name:'',tel:''});touch(r);rerender();const k=ed.querySelectorAll('[data-kf=rolle]');k[k.length-1]?.focus()}
   if(a==='rmk'){r.kontakte.splice(+t.closest('[data-kt]').dataset.kt,1);touch(r);rerender()}
   if(a==='addb'){(r.bes=r.bes||[]).push({t:''});touch(r);rerender()}
-  if(a==='rmb'){r.bes.splice(+t.closest('[data-b]').dataset.b,1);touch(r);rerender()}
+  if(a==='rmb'){const bb=r.bes[+t.closest('[data-b]').dataset.b];if((bb?.t||bb?.p?.length)&&!await ask('Diesen Eintrag mit Text und Fotos entfernen?','Entfernen'))return;r.bes.splice(+t.closest('[data-b]').dataset.b,1);touch(r);rerender()}
   if(a==='addm'){(r.massn=r.massn||[]).push({t:'',prio:'',off:''});touch(r);rerender()}
   if(a==='rmm'){r.massn.splice(+t.closest('[data-m2]').dataset.m2,1);touch(r);rerender()}
   if(a==='sigclr'){const k=t.dataset.k;r.sig={...(r.sig||{}),[k]:''};touch(r);const cv=ed.querySelector(`[data-sig=${k}]`);cv._dirty=false;cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}
